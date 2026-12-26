@@ -12,24 +12,28 @@ Unofficial. This is not made, endorsed, or supported by Sabertrio.
 - `s3config_v3_os8.h` is Sabertrio's V3 config, changed only to include the prop above and to
   carry their buffer size as a commented-out line. Put it in the `config` folder.
 
+With the display enabled (`ENABLE_SSD1306`, as in Sabertrio's config), the menu screens show
+the images Sabertrio ships in the card's `common` folder (`volumemenu.bmp`, `length.bmp`,
+`no_blade.bmp`, `kyber.bmp`, and the rest).
+
+**The OLED menu screens are in beta:** they compile, but have not yet been tested on a saber with
+a display. Everything else has been tested on a saber.
+
 Tested on ProffieOS 8.10, on a Sabertrio with a Proffieboard V3.
 
 ## What changed
 
 Many of the changes in Sabertrio's ProffieOS 7.12 tree are fixes that later shipped in ProffieOS
-itself. The rest are handled in the prop: menu sounds, the sound queue clear, menu music, and low
-battery behavior.
+itself. The rest are handled in the prop: menu sounds, the sound queue clear, menu music, low
+battery behavior, and the OLED menu screens.
 
-A stray `#endif` in the original prop that broke its include guard is also fixed.
+A stray `#endif` in the original prop that broke its include guard is also fixed, and the prop's
+state is protected rather than private, so a wrapper prop can build on it.
 
 ## Trade-offs
 
 Against Sabertrio's own firmware:
 
-- **OLED:** theirs shows an image for each settings menu item (volume, blade length, brightness,
-  clash threshold, control settings, and the rest), a NO BLADE image, and a Kyber Dial image.
-  Here those images do not show. The menus speak as before, and the display shows the standard
-  ProffieOS images (boot, font, ignition, clash, and so on).
 - **Menu music:** theirs plays straight through a preset change. Here it carries on from the same
   point after a short gap while the new font loads.
 - **Spoken errors:** theirs stay quiet below 2.9 V. Here ProffieOS speaks them at any battery level.

@@ -4,14 +4,12 @@
 // builds on an unmodified ProffieOS 8 tree, with no Sabertrio-modified OS.
 //
 // Many of the changes in Sabertrio's ProffieOS 7.12 tree are fixes that later shipped in
-// ProffieOS itself. The rest are handled in this prop or its config: menu sounds, the sound
-// queue clear, menu music, and low battery behavior.
+// ProffieOS itself. The rest are handled in this prop: menu sounds, the sound queue clear,
+// menu music, low battery behavior, and the OLED menu screens.
+//
+// BETA: the OLED menu screens compile but have not yet been tested on a saber with a display.
 //
 // The trade-offs, against Sabertrio's own firmware:
-//   - OLED: theirs shows an image for each settings menu item (volume, blade length,
-//     brightness, clash threshold, control settings and the rest), a NO BLADE image and a
-//     Kyber Dial image. Here those images do not show; the menus speak as before, and the
-//     display shows the standard ProffieOS images (boot, font, ignition, clash and so on).
 //   - Menu music: theirs plays straight through a preset change. Here it carries on from
 //     the same point after a short gap while the new font loads.
 //   - Spoken errors: theirs stay quiet below 2.9 V. Here ProffieOS speaks them at any
@@ -22,6 +20,8 @@
 //     config carries the larger size as a commented-out AUDIO_BUFFER_SIZE_BYTES line.
 //
 // Also fixed: a stray #endif in the original that broke the include guard.
+//
+// The prop's state is protected rather than private, so a wrapper prop can build on it.
 
 /* Sabertrio Proffie Preconfiguration 5.1
 based on Fett263 Button (prop) file for use with ProffieOS7.
@@ -295,6 +295,32 @@ EFFECT(medit); // Edit Mode
 // Menu background music player (in the Sabertrio tree this lived in sound/sound.h).
 RefPtr<BufferedWavPlayer> bgm_player_;
 Effect* bgm_effect_ = nullptr;
+
+#ifdef ENABLE_SSD1306
+// OLED images for the Sabertrio menu screens (in the Sabertrio tree these lived in display/ssd1306.h).
+IMAGE_FILESET(no_blade);
+IMAGE_FILESET(kyber);
+IMAGE_FILESET(volumemenu);
+IMAGE_FILESET(length);
+IMAGE_FILESET(brightness);
+IMAGE_FILESET(clashthreshold);
+IMAGE_FILESET(controlsettings);
+IMAGE_FILESET(settingsmenu);
+IMAGE_FILESET(clashdetectlvl);
+IMAGE_FILESET(forcepush);
+IMAGE_FILESET(forcepushlength);
+IMAGE_FILESET(lockupdelay);
+IMAGE_FILESET(maxclash);
+IMAGE_FILESET(powerlock);
+IMAGE_FILESET(stabignite);
+IMAGE_FILESET(swingignite);
+IMAGE_FILESET(swingonspeed);
+IMAGE_FILESET(thrustignite);
+IMAGE_FILESET(twistignite);
+IMAGE_FILESET(twistretract);
+IMAGE_FILESET(mpulsingcrystal);
+void SabertrioShowImage(Effect* image);  // defined at the bottom of this file
+#endif
 
 class GestureControlFile : public ConfigFile {
 public:
@@ -826,7 +852,7 @@ public:
     }
   }
 
-  // OLED settings screens. Not available on stock ProffieOS: nothing is shown.
+  // OLED images for the Sabertrio menu screens.
   enum SabertrioScreen {
     SABERTRIO_SCREEN_NoBlade,
     SABERTRIO_SCREEN_Kyber,
@@ -850,7 +876,34 @@ public:
     SABERTRIO_SCREEN_TwistRetract,
     SABERTRIO_SCREEN_PulsingCrystal,
   };
-  void ShowSabertrioScreen(SabertrioScreen) {}
+  void ShowSabertrioScreen(SabertrioScreen screen) {
+#ifdef ENABLE_SSD1306
+    static Effect* const images[] = {
+      &IMG_no_blade,
+      &IMG_kyber,
+      &IMG_volumemenu,
+      &IMG_length,
+      &IMG_brightness,
+      &IMG_clashthreshold,
+      &IMG_controlsettings,
+      &IMG_settingsmenu,
+      &IMG_clashdetectlvl,
+      &IMG_forcepush,
+      &IMG_forcepushlength,
+      &IMG_lockupdelay,
+      &IMG_maxclash,
+      &IMG_powerlock,
+      &IMG_stabignite,
+      &IMG_swingignite,
+      &IMG_swingonspeed,
+      &IMG_thrustignite,
+      &IMG_twistignite,
+      &IMG_twistretract,
+      &IMG_mpulsingcrystal,
+    };
+    SabertrioShowImage(images[screen]);
+#endif
+  }
 
   // Low battery: the Sabertrio tree switched off ProffieOS's low battery check and its
   // alert; this prop applies its own ignition threshold (IGNITION_LOW_BATTERY_THRESHOLD).
@@ -3672,7 +3725,7 @@ public:
     }
   }
 
-private:
+protected:
   bool swing_blast_ = false; // Multi-Blast Mode (Swing = Blast Deflect)
   bool check_blast_ = false; // Check if Multi-Blast mode should be enabled (Battle Mode)
   bool auto_lockup_on_ = false; // Battle Mode Lockup active
@@ -3751,3 +3804,11 @@ private:
 // end of button map
 
 #endif  // PROPS_SABER_SABERTRIO_OS8_BUTTONS_H
+
+// Second pass (PROP_BOTTOM): the display exists now, so the menu screen images can be shown.
+#if defined(PROP_BOTTOM) && defined(ENABLE_SSD1306) && !defined(PROPS_SABER_SABERTRIO_OS8_BOTTOM_H)
+#define PROPS_SABER_SABERTRIO_OS8_BOTTOM_H
+void SabertrioShowImage(Effect* image) {
+  if (*image) display_controller.ShowFile(image, getPtr<DisplayConfigFile>()->ProffieOSFontImageDuration);
+}
+#endif
