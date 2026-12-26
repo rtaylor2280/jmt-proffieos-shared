@@ -5,7 +5,8 @@
 //
 // Many of the changes in Sabertrio's ProffieOS 7.12 tree are fixes that later shipped in
 // ProffieOS itself. The rest are handled in this prop: menu sounds, the sound queue clear,
-// menu music, low battery behavior, and the OLED menu screens.
+// menu music, low battery behavior, the OLED menu screens, and Kyber Dial (ProffieOS 8 runs
+// color change as a mode, so the prop's select and revert are routed to it here).
 //
 // BETA: the OLED menu screens compile but have not yet been tested on a saber with a display.
 //
@@ -908,6 +909,41 @@ public:
   // Low battery: the Sabertrio tree switched off ProffieOS's low battery check and its
   // alert; this prop applies its own ignition threshold (IGNITION_LOW_BATTERY_THRESHOLD).
   void CheckLowBattery() override {}
+
+  // Kyber Dial: ProffieOS 8 runs color change as a mode that takes every button event, so the
+  // prop sees each event first while color change is open. Events it does not use go on to the mode.
+  bool Event(enum BUTTON button, EVENT event) override {
+    if (PropBase::Event(button, event)) return true;
+    if (current_mode == this) return false;
+    if (SaberBase::GetColorChangeMode() == SaberBase::COLOR_CHANGE_MODE_NONE) return false;
+    if (Event2(button, event, current_modifiers | (IsOn() ? MODE_ON : MODE_OFF))) {
+      current_modifiers = 0;
+      return true;
+    }
+    if (Event2(button, event, MODE_ANY_BUTTON | (IsOn() ? MODE_ON : MODE_OFF))) {
+      current_modifiers &= ~button;
+      return true;
+    }
+    return false;
+  }
+
+  // Opens color change, or closes it keeping the color (selects ProffieOS 8's color mode).
+  void ToggleColorChangeMode() {
+    if (SaberBase::GetColorChangeMode() == SaberBase::COLOR_CHANGE_MODE_NONE) {
+      PropBase::ToggleColorChangeMode();
+    } else if (current_mode != this) {
+      current_mode->mode_Event2(BUTTON_POWER, EVENT_FIRST_SAVED_CLICK_SHORT, 0);
+    }
+  }
+
+  // Turning off with color change open: ProffieOS 8 closes it the old way on the way off, which
+  // no longer closes its color mode, so the prop closes it first, keeping the color.
+  void Off(OffType off_type = OFF_NORMAL, EffectLocation location = EffectLocation()) override {
+    if (SaberBase::IsOn() && SaberBase::GetColorChangeMode() != SaberBase::COLOR_CHANGE_MODE_NONE) {
+      ToggleColorChangeMode();
+    }
+    PropBase::Off(off_type, location);
+  }
 
   void Setup() override {
     RestoreGestureState();
